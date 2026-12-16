@@ -1,10 +1,10 @@
 package com.onlinekaraoke.remote;
 
 import android.app.Activity;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.content.Context;
 import android.net.Uri;
-import android.net.wifi.WifiManager;
-import android.net.DhcpInfo;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.graphics.Color;
@@ -17,26 +17,16 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(14,14,17);
     private static final int ACCENT = Color.rgb(255,122,69);
-    private static final int TV_PORT = 8686;
     private static final String IP_PREFIX = "192.168.1.";
-    // Token copied from the TV QR URL supplied by the user.
-    private static final String TV_TOKEN = "31083ade-b963-4167-87f5-676455c6a4fe";
+    private static final int TV_PORT = 8686;
+    private String tvToken = "31083ade-b963-4167-87f5-676455c6a4fe";
     private WebView webView;
     private EditText lastOctetInput;
     private TextView status;
-    private Button searchButton;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,7 +67,7 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView info = text("Giữ nguyên mã xác thực TV.\nBạn chỉ cần nhập 3 số cuối của địa chỉ IP.", 16, Color.LTGRAY, false);
+        TextView info = text("Quét mã QR trên TV bằng điện thoại, sau đó sao chép toàn bộ địa chỉ liên kết.", 16, Color.LTGRAY, false);
         info.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
         infoParams.topMargin = dp(18); panel.addView(info, infoParams);
@@ -112,12 +102,12 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(14); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingLastOctet());
 
-        searchButton = button("TÌM TV TRONG MẠNG WI-FI");
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52));
-        sp.topMargin = dp(12); panel.addView(searchButton, sp);
-        searchButton.setOnClickListener(v -> searchNetwork());
+        Button pasteButton = button("QUÉT MÃ QR RỒI COPY VÀO ĐÂY");
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, dp(58));
+        pp.topMargin = dp(12); panel.addView(pasteButton, pp);
+        pasteButton.setOnClickListener(v -> pasteQrAddress());
 
-        status = text("Ví dụ: nhập 55 để kết nối 192.168.1.55\nCổng 8686 và token QR được giữ nguyên.", 13, Color.LTGRAY, false);
+        status = text("Sau khi quét QR, chọn Sao chép liên kết rồi nhấn nút màu cam bên dưới. Ứng dụng sẽ tự lấy IP và mã xác thực.", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
@@ -125,76 +115,49 @@ public class MainActivity extends Activity {
         setContentView(panel);
     }
 
+    private void pasteQrAddress() {
+        try {
+            ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null || !clipboard.hasPrimaryClip()) {
+                status.setText("Chưa có liên kết QR được sao chép. Hãy quét mã QR trên TV và chọn Sao chép liên kết trước.");
+                return;
+            }
+            ClipData clip = clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) throw new Exception("Không đọc được nội dung đã sao chép.");
+            CharSequence copied = clip.getItemAt(0).coerceToText(this);
+            String address = copied == null ? "" : copied.toString().trim();
+            Uri uri = Uri.parse(address);
+            String host = uri.getHost();
+            String token = uri.getQueryParameter("token");
+            if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                    || host == null || token == null || token.trim().isEmpty()
+                    || uri.getPort() != TV_PORT) {
+                status.setText("Liên kết chưa đúng. Hãy sao chép toàn bộ URL trong mã QR của TV, gồm cả ?token=...");
+                return;
+            }
+            tvToken = token;
+            String[] parts = host.split("\\.");
+            if (parts.length == 4 && host.startsWith("192.168.1.")) {
+                lastOctetInput.setText(parts[3]);
+                status.setText("Đã nhận địa chỉ TV " + host + " và mã xác thực. Nhấn KẾT NỐI để tiếp tục.");
+            } else {
+                status.setText("Đã nhận mã xác thực QR. IP TV không thuộc dải 192.168.1.x nên hãy nhập 3 số cuối phù hợp.");
+            }
+        } catch (Exception e) {
+            status.setText("Không đọc được mã QR đã sao chép. Hãy thử sao chép lại toàn bộ liên kết.");
+        }
+    }
+
     private void connectUsingLastOctet() {
         String value = lastOctetInput.getText().toString().trim();
         try {
             int last = Integer.parseInt(value);
             if (last < 1 || last > 254) throw new NumberFormatException();
-            String address = "http://" + IP_PREFIX + last + ":" + TV_PORT + "/?token=" + TV_TOKEN;
+            String address = "http://" + IP_PREFIX + last + ":" + TV_PORT + "/?token=" + tvToken;
             connect(address);
         } catch (Exception e) {
             status.setText("Vui lòng nhập số cuối IP từ 1 đến 254, ví dụ 37, 55 hoặc 66.");
         }
-    }
-
-    private void searchNetwork() {
-        searchButton.setEnabled(false);
-        status.setText("Đang tìm thiết bị có cổng " + TV_PORT + " trong mạng Wi-Fi...");
-        new Thread(() -> {
-            try {
-                WifiManager wifi = (WifiManager)getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                DhcpInfo dhcp = wifi == null ? null : wifi.getDhcpInfo();
-                if (dhcp == null || dhcp.ipAddress == 0 || dhcp.netmask == 0)
-                    throw new Exception("Không đọc được thông tin Wi-Fi.");
-                long ip = Integer.toUnsignedLong(Integer.reverseBytes(dhcp.ipAddress));
-                long mask = Integer.toUnsignedLong(Integer.reverseBytes(dhcp.netmask));
-                long network = ip & mask;
-                long broadcast = network | (~mask & 0xffffffffL);
-                long hostCount = broadcast - network - 1;
-                if (hostCount < 1 || hostCount > 1022)
-                    throw new Exception("Mạng Wi-Fi không hỗ trợ dò tự động.");
-                ExecutorService pool = Executors.newFixedThreadPool(32);
-                List<Future<String>> tasks = new ArrayList<>();
-                for (long n = network + 1; n < broadcast; n++) {
-                    if (n == ip) continue;
-                    final int candidate = (int)n;
-                    tasks.add(pool.submit(() -> {
-                        String host = intToIp(candidate);
-                        try (Socket socket = new Socket()) {
-                            socket.connect(new InetSocketAddress(host, TV_PORT), 450);
-                            return host;
-                        } catch (Exception ignored) { return null; }
-                    }));
-                }
-                String found = null;
-                long deadline = System.currentTimeMillis() + 12000;
-                for (Future<String> f : tasks) {
-                    long left = deadline - System.currentTimeMillis();
-                    if (left <= 0) break;
-                    try {
-                        String host = f.get(left, TimeUnit.MILLISECONDS);
-                        if (host != null) { found = host; break; }
-                    } catch (Exception ignored) { }
-                }
-                pool.shutdownNow();
-                final String result = found;
-                runOnUiThread(() -> {
-                    searchButton.setEnabled(true);
-                    if (result != null && result.startsWith(IP_PREFIX)) {
-                        lastOctetInput.setText(result.substring(IP_PREFIX.length()));
-                        status.setText("Đã tìm thấy TV tại " + result + ". Nhấn KẾT NỐI.");
-                    } else if (result != null) {
-                        status.setText("Tìm thấy thiết bị " + result + " nhưng không thuộc dải 192.168.1.x. Hãy nhập IP phù hợp.");
-                    } else status.setText("Không tìm thấy TV. Hãy kiểm tra cùng Wi-Fi hoặc nhập số cuối IP.");
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> { searchButton.setEnabled(true); status.setText(e.getMessage()); });
-            }
-        }).start();
-    }
-
-    private String intToIp(int value) {
-        return ((value >> 24) & 0xff) + "." + ((value >> 16) & 0xff) + "." + ((value >> 8) & 0xff) + "." + (value & 0xff);
     }
 
     private void connect(String url) {
