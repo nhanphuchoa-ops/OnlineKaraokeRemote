@@ -1,2 +1,20 @@
-# OnlineKaraokeRemote
-OnlineKaraokeRemote
+# Online Karaoke Remote
+
+Ứng dụng web ưu tiên điện thoại để tìm kiếm video YouTube và quản lý danh sách chờ.
+
+## Chạy thử
+Bật GitHub Pages cho nhánh `main`, thư mục `/(root)`, sau đó mở URL Pages. Trong ứng dụng, vào **Cài đặt** và nhập YouTube Data API v3 key để tìm kiếm.
+
+## Tính năng
+- Giao diện phone-first.
+- Tìm video bằng YouTube Data API v3.
+- Thêm, xóa và sắp xếp danh sách chờ.
+- Lưu danh sách chờ trên trình duyệt.
+- PWA cơ bản, cache giao diện ngoại tuyến.
+- Mở video trong YouTube.
+
+## Giới hạn kết nối YouTube TV
+YouTube Data API v3 không cung cấp endpoint công khai để ứng dụng bên thứ ba điều khiển hàng chờ nội bộ của YouTube TV qua mã ghép nối. Trang `youtube.com/tv/activate` chỉ dùng kích hoạt tài khoản TV. Bản hiện tại không tuyên bố đã ghép nối hoặc tự động đưa video vào queue của TV. Có thể dùng Cast/ứng dụng YouTube chính thức nếu thiết bị hỗ trợ; tích hợp điều khiển sâu cần giao thức/API được Google hỗ trợ.
+
+## Bảo mật
+API key được lưu cục bộ trong trình duyệt. Khi triển khai công khai, hãy giới hạn key theo HTTP referrer và chỉ bật YouTube Data API v3 trong Google Cloud Console.
