@@ -1,6 +1,9 @@
 package com.onlinekaraoke.remote;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -35,6 +38,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private TextView scanButton;
     private String tvUrl = "";
+    private static final int CAMERA_PERMISSION_REQUEST = 7101;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -171,13 +175,38 @@ public class MainActivity extends Activity {
     }
 
     private void scanQr() {
-        IntentIntegrator integrator = new IntentIntegrator(this);
-        integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);
-        integrator.setPrompt("Quét mã QR trên màn hình Karaoke TV");
-        integrator.setBeepEnabled(false);
-        integrator.setOrientationLocked(false);
-        integrator.setBarcodeImageEnabled(false);
-        integrator.initiateScan();
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
+            return;
+        }
+        launchQrScanner();
+    }
+
+    private void launchQrScanner() {
+        try {
+            IntentIntegrator integrator = new IntentIntegrator(this);
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);
+            integrator.setPrompt("Quét mã QR trên màn hình Karaoke TV");
+            integrator.setBeepEnabled(false);
+            integrator.setOrientationLocked(false);
+            integrator.setBarcodeImageEnabled(false);
+            integrator.initiateScan();
+        } catch (Exception e) {
+            Toast.makeText(this, "Không thể mở camera. Vui lòng kiểm tra quyền camera và thử lại.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == CAMERA_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                launchQrScanner();
+            } else {
+                Toast.makeText(this, "Bạn cần cấp quyền Camera để quét mã QR.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     @Override
