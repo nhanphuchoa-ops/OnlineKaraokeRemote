@@ -9,6 +9,9 @@ Bật GitHub Pages cho nhánh `main`, thư mục `/(root)`, sau đó mở URL Pa
 - Giao diện phone-first.
 - Tìm video bằng YouTube Data API v3.
 - Thêm, xóa và sắp xếp danh sách chờ.
+- Chia sẻ danh sách chờ kèm liên kết YouTube qua chức năng chia sẻ của điện thoại hoặc sao chép.
+- Xóa toàn bộ danh sách chờ với bước xác nhận.
+- Khôi phục danh sách an toàn nếu dữ liệu trình duyệt bị lỗi.
 - Lưu danh sách chờ trên trình duyệt.
 - PWA cơ bản, cache giao diện ngoại tuyến.
 - Mở video trong YouTube.
