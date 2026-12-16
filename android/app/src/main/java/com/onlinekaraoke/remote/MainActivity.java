@@ -1,292 +1,215 @@
 package com.onlinekaraoke.remote;
 
-import android.Manifest;
 import android.app.Activity;
-import android.content.pm.PackageManager;
-import android.os.Build;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
+import android.content.Context;
+import android.net.wifi.WifiManager;
+import android.net.DhcpInfo;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.CookieManager;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
-    private static final String PREFS = "online_karaoke_remote";
-    private static final String LAST_URL = "last_tv_url";
-    private static final int BG = Color.rgb(14, 14, 17);
-    private static final int ACCENT = Color.rgb(255, 122, 69);
-
+    private static final int BG = Color.rgb(14,14,17);
+    private static final int ACCENT = Color.rgb(255,122,69);
+    private static final int TV_PORT = 8686;
     private FrameLayout root;
     private WebView webView;
-    private TextView scanButton;
-    private String tvUrl = "";
-    private static final int CAMERA_PERMISSION_REQUEST = 7101;
+    private EditText ipInput;
+    private TextView status;
+    private Button searchButton;
+    private String connectedUrl = "";
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(Color.BLACK);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-
-        tvUrl = getSharedPreferences(PREFS, MODE_PRIVATE).getString(LAST_URL, "");
-        buildScreen();
-
-        if (savedInstanceState != null && webView != null) {
-            webView.restoreState(savedInstanceState);
-        } else if (isValidTvUrl(tvUrl)) {
-            openTv(tvUrl);
-        }
+        showHome();
     }
 
-    private void buildScreen() {
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private Button button(String label) {
+        Button b = new Button(this);
+        b.setText(label); b.setTextColor(Color.WHITE); b.setTextSize(15);
+        b.setAllCaps(false); b.setBackground(rounded(ACCENT, 12));
+        return b;
+    }
+
+    private void showHome() {
         root = new FrameLayout(this);
         root.setBackgroundColor(BG);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(dp(26), dp(24), dp(26), dp(24));
 
+        TextView title = text("ONLINE KARAOKE", 26, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView info = text("Tìm TV tự động trong cùng mạng Wi-Fi\nhoặc nhập địa chỉ IP của TV.", 16, Color.LTGRAY, false);
+        info.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
+        ip.topMargin = dp(18); panel.addView(info, ip);
+
+        ipInput = new EditText(this);
+        ipInput.setSingleLine(true);
+        ipInput.setTextColor(Color.WHITE);
+        ipInput.setHintTextColor(Color.GRAY);
+        ipInput.setHint("Ví dụ: 192.168.1.37");
+        ipInput.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        ipInput.setPadding(dp(14), 0, dp(14), 0);
+        ipInput.setBackground(rounded(Color.rgb(38,40,47), 12));
+        LinearLayout.LayoutParams field = new LinearLayout.LayoutParams(-1, dp(52));
+        field.topMargin = dp(26); panel.addView(ipInput, field);
+
+        Button manual = button("KẾT NỐI BẰNG IP");
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(52));
+        mp.topMargin = dp(12); panel.addView(manual, mp);
+        manual.setOnClickListener(v -> connectManual());
+
+        searchButton = button("TÌM TV TRONG MẠNG WI-FI");
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52));
+        sp.topMargin = dp(12); panel.addView(searchButton, sp);
+        searchButton.setOnClickListener(v -> searchNetwork());
+
+        status = text("Điện thoại và TV cần kết nối cùng Wi-Fi.", 13, Color.LTGRAY, false);
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
+        st.topMargin = dp(18); panel.addView(status, st);
+
+        root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+    }
+
+    private void connectManual() {
+        String ip = ipInput.getText().toString().trim();
+        if (ip.startsWith("http://") || ip.startsWith("https://")) {
+            connect(ip); return;
+        }
+        if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+            status.setText("Vui lòng nhập IP hợp lệ, ví dụ 192.168.1.37");
+            return;
+        }
+        String[] parts = ip.split("\\.");
+        for (String p : parts) if (Integer.parseInt(p) > 255) {
+            status.setText("Địa chỉ IP không hợp lệ."); return;
+        }
+        connect("http://" + ip + ":" + TV_PORT + "/");
+    }
+
+    private void searchNetwork() {
+        searchButton.setEnabled(false);
+        status.setText("Đang tìm TV trong mạng Wi-Fi...");
+        new Thread(() -> {
+            try {
+                WifiManager wifi = (WifiManager)getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                DhcpInfo dhcp = wifi == null ? null : wifi.getDhcpInfo();
+                if (dhcp == null || dhcp.ipAddress == 0 || dhcp.netmask == 0)
+                    throw new Exception("Không đọc được thông tin Wi-Fi. Hãy nhập IP TV thủ công.");
+                int ip = dhcp.ipAddress;
+                int mask = dhcp.netmask;
+                int network = ip & mask;
+                int broadcast = network | ~mask;
+                int hostCount = broadcast - network - 1;
+                if (hostCount < 1 || hostCount > 1022) throw new Exception("Mạng Wi-Fi không hỗ trợ dò tự động. Hãy nhập IP TV.");
+                ExecutorService pool = Executors.newFixedThreadPool(32);
+                List<Future<String>> tasks = new ArrayList<>();
+                for (int n = network + 1; n < broadcast; n++) {
+                    if (n == ip) continue;
+                    final int candidate = n;
+                    tasks.add(pool.submit(() -> {
+                        String host = intToIp(candidate);
+                        try (Socket socket = new Socket()) {
+                            socket.connect(new InetSocketAddress(host, TV_PORT), 450);
+                            return host;
+                        } catch (Exception ignored) { return null; }
+                    }));
+                }
+                String found = null;
+                long deadline = System.currentTimeMillis() + 12000;
+                for (Future<String> f : tasks) {
+                    long left = deadline - System.currentTimeMillis();
+                    if (left <= 0) break;
+                    try {
+                        String host = f.get(left, TimeUnit.MILLISECONDS);
+                        if (host != null) { found = host; break; }
+                    } catch (Exception ignored) { }
+                }
+                pool.shutdownNow();
+                final String result = found;
+                runOnUiThread(() -> {
+                    searchButton.setEnabled(true);
+                    if (result != null) {
+                        ipInput.setText(result);
+                        status.setText("Đã tìm thấy thiết bị tại " + result + ". Đang kết nối...");
+                        connect("http://" + result + ":" + TV_PORT + "/");
+                    } else status.setText("Không tìm thấy TV ở cổng " + TV_PORT + ". Kiểm tra TV và Wi-Fi.");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> { searchButton.setEnabled(true); status.setText(e.getMessage()); });
+            }
+        }).start();
+    }
+
+    private String intToIp(int value) {
+        return (value & 0xff) + "." + ((value >> 8) & 0xff) + "." + ((value >> 16) & 0xff) + "." + ((value >> 24) & 0xff);
+    }
+
+    private void connect(String url) {
+        connectedUrl = url;
         webView = new WebView(this);
-        webView.setBackgroundColor(BG);
-        webView.setVisibility(View.GONE);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setSupportMultipleWindows(false);
-        settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        CookieManager.getInstance().setAcceptCookie(true);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return handleNavigation(request.getUrl());
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return handleNavigation(Uri.parse(url));
-            }
-        });
-
-        root.addView(webView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        TextView welcomeTitle = new TextView(this);
-        welcomeTitle.setText("ONLINE KARAOKE");
-        welcomeTitle.setTextColor(Color.WHITE);
-        welcomeTitle.setTextSize(24);
-        welcomeTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        welcomeTitle.setGravity(Gravity.CENTER);
-
-        TextView welcomeInfo = new TextView(this);
-        welcomeInfo.setText("Quét mã QR đang hiển thị trên màn hình TV\nđể kết nối và điều khiển karaoke.");
-        welcomeInfo.setTextColor(Color.LTGRAY);
-        welcomeInfo.setTextSize(15);
-        welcomeInfo.setGravity(Gravity.CENTER);
-        welcomeInfo.setLineSpacing(dp(5), 1f);
-
-        TextView startScan = makeButton("QUÉT MÃ QR ĐỂ KẾT NỐI");
-        startScan.setOnClickListener(v -> scanQr());
-
-        LinearLayout welcome = new LinearLayout(this);
-        welcome.setOrientation(LinearLayout.VERTICAL);
-        welcome.setGravity(Gravity.CENTER);
-        welcome.setPadding(dp(28), dp(24), dp(28), dp(24));
-        welcome.addView(welcomeTitle, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        infoParams.topMargin = dp(16);
-        welcome.addView(welcomeInfo, infoParams);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        buttonParams.topMargin = dp(28);
-        welcome.addView(startScan, buttonParams);
-        root.addView(welcome, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        welcome.setTag("welcome");
-
-        scanButton = new TextView(this);
-        scanButton.setText("▦  QR");
-        scanButton.setTextColor(Color.WHITE);
-        scanButton.setTextSize(13);
-        scanButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        scanButton.setGravity(Gravity.CENTER);
-        scanButton.setPadding(dp(12), 0, dp(12), 0);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(ACCENT);
-        pill.setCornerRadius(dp(22));
-        scanButton.setBackground(pill);
-        scanButton.setElevation(dp(8));
-        scanButton.setOnClickListener(v -> scanQr());
-        FrameLayout.LayoutParams scanParams = new FrameLayout.LayoutParams(
-                dp(72), dp(42), Gravity.TOP | Gravity.END);
-        scanParams.setMargins(0, dp(8), dp(10), 0);
-        root.addView(scanButton, scanParams);
-        setContentView(root);
-        updateWelcomeVisibility();
-    }
-
-    private TextView makeButton(String text) {
-        TextView button = new TextView(this);
-        button.setText(text);
-        button.setTextColor(Color.WHITE);
-        button.setTextSize(15);
-        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setGravity(Gravity.CENTER);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(ACCENT);
-        shape.setCornerRadius(dp(12));
-        button.setBackground(shape);
-        return button;
-    }
-
-    private void updateWelcomeVisibility() {
-        View welcome = root.findViewWithTag("welcome");
-        if (welcome != null) welcome.setVisibility(webView.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
-        scanButton.setVisibility(webView.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private void scanQr() {
-        if (Build.VERSION.SDK_INT >= 23
-                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
-            return;
-        }
-        launchQrScanner();
-    }
-
-    private void launchQrScanner() {
-        try {
-            IntentIntegrator integrator = new IntentIntegrator(this);
-            integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);
-            integrator.setPrompt("Quét mã QR trên màn hình Karaoke TV");
-            integrator.setBeepEnabled(false);
-            integrator.setOrientationLocked(false);
-            integrator.setBarcodeImageEnabled(false);
-            integrator.initiateScan();
-        } catch (Exception e) {
-            Toast.makeText(this, "Không thể mở camera. Vui lòng kiểm tra quyền camera và thử lại.", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == CAMERA_PERMISSION_REQUEST) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                launchQrScanner();
-            } else {
-                Toast.makeText(this, "Bạn cần cấp quyền Camera để quét mã QR.", Toast.LENGTH_LONG).show();
-            }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        IntentResult result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
-        if (result != null) {
-            if (result.getContents() == null) {
-                Toast.makeText(this, "Bạn chưa quét mã QR.", Toast.LENGTH_SHORT).show();
-            } else {
-                String scanned = result.getContents().trim();
-                if (isValidTvUrl(scanned)) {
-                    tvUrl = scanned;
-                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(LAST_URL, tvUrl).apply();
-                    openTv(tvUrl);
-                } else {
-                    Toast.makeText(this, "Mã QR không đúng định dạng kết nối Karaoke TV.", Toast.LENGTH_LONG).show();
-                }
-            }
-            return;
-        }
-        super.onActivityResult(requestCode, resultCode, data);
-    }
-
-    private boolean isValidTvUrl(String value) {
-        try {
-            Uri uri = Uri.parse(value);
-            String scheme = uri.getScheme();
-            return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                    && uri.getHost() != null
-                    && !uri.getQueryParameter("token").isEmpty();
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void openTv(String url) {
-        webView.setVisibility(View.VISIBLE);
-        updateWelcomeVisibility();
+        webView.setWebViewClient(new WebViewClient());
         webView.loadUrl(url);
+        setContentView(webView);
     }
 
-    private boolean handleNavigation(Uri uri) {
-        if (uri == null) return true;
-        Uri base = Uri.parse(tvUrl);
-        String host = uri.getHost() == null ? "" : uri.getHost();
-        if (host.equalsIgnoreCase(base.getHost()) && uri.getPort() == base.getPort()) {
-            return false;
-        }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Không tìm thấy ứng dụng mở liên kết.", Toast.LENGTH_SHORT).show();
-        }
-        return true;
+    @Override public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else if (webView != null) { webView.destroy(); webView = null; showHome(); }
+        else super.onBackPressed();
     }
 
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else if (webView != null && webView.getVisibility() == View.VISIBLE) {
-            webView.setVisibility(View.GONE);
-            updateWelcomeVisibility();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        if (webView != null) webView.saveState(outState);
-        super.onSaveInstanceState(outState);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (webView != null) {
-            webView.stopLoading();
-            webView.destroy();
-        }
+    @Override protected void onDestroy() {
+        if (webView != null) webView.destroy();
         super.onDestroy();
     }
 }
