@@ -141,17 +141,17 @@ public class MainActivity extends Activity {
                 DhcpInfo dhcp = wifi == null ? null : wifi.getDhcpInfo();
                 if (dhcp == null || dhcp.ipAddress == 0 || dhcp.netmask == 0)
                     throw new Exception("Không đọc được thông tin Wi-Fi. Hãy nhập IP TV thủ công.");
-                int ip = dhcp.ipAddress;
-                int mask = dhcp.netmask;
-                int network = ip & mask;
-                int broadcast = network | ~mask;
-                int hostCount = broadcast - network - 1;
+                long ip = Integer.toUnsignedLong(Integer.reverseBytes(dhcp.ipAddress));
+                long mask = Integer.toUnsignedLong(Integer.reverseBytes(dhcp.netmask));
+                long network = ip & mask;
+                long broadcast = network | (~mask & 0xffffffffL);
+                long hostCount = broadcast - network - 1;
                 if (hostCount < 1 || hostCount > 1022) throw new Exception("Mạng Wi-Fi không hỗ trợ dò tự động. Hãy nhập IP TV.");
                 ExecutorService pool = Executors.newFixedThreadPool(32);
                 List<Future<String>> tasks = new ArrayList<>();
-                for (int n = network + 1; n < broadcast; n++) {
+                for (long n = network + 1; n < broadcast; n++) {
                     if (n == ip) continue;
-                    final int candidate = n;
+                    final int candidate = (int)n;
                     tasks.add(pool.submit(() -> {
                         String host = intToIp(candidate);
                         try (Socket socket = new Socket()) {
@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
     }
 
     private String intToIp(int value) {
-        return (value & 0xff) + "." + ((value >> 8) & 0xff) + "." + ((value >> 16) & 0xff) + "." + ((value >> 24) & 0xff);
+        return ((value >> 24) & 0xff) + "." + ((value >> 16) & 0xff) + "." + ((value >> 8) & 0xff) + "." + (value & 0xff);
     }
 
     private void connect(String url) {
