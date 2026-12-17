@@ -1,16 +1,94 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101014"><title>VietXiaomi Karaoke TV</title>
 <style>
-:root{color-scheme:dark;--bg:#101014;--panel:#1b1c23;--line:#363741;--muted:#aaa;--accent:#ff8048}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fa;font:15px Arial,sans-serif}.top{height:42vh;min-height:230px;padding:18px 2.5vw;display:grid;grid-template-columns:1fr 260px;gap:22px;background:linear-gradient(130deg,#1b1c23,#101014);border-bottom:1px solid var(--line)}.brand{font-size:clamp(18px,2.5vw,28px);font-weight:bold;margin-bottom:18px}.brand b{color:var(--accent)}form{display:flex;gap:10px}input{min-width:0;flex:1;padding:14px;border-radius:10px;border:1px solid #484954;background:#252630;color:white;font-size:16px}button{border:0;border-radius:10px;background:var(--accent);color:#171717;font-weight:bold;padding:0 20px;cursor:pointer}.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;overflow:auto;max-height:20vh}.result{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px;cursor:pointer;min-width:0}.result img{width:38%;aspect-ratio:16/9;object-fit:cover;border-radius:5px}.result span{font-size:clamp(10px,1.2vw,14px);font-weight:bold;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.qr{align-self:start;justify-self:end;background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:12px;text-align:center;max-width:250px}.qr strong{display:block;margin-bottom:8px}.qr img{width:130px;height:130px;background:white;padding:5px}.qr small{display:block;color:var(--muted);margin-top:8px}.bottom{height:58vh;display:grid;grid-template-columns:1fr 280px}.screen{position:relative;background:#050506;display:grid;place-items:center;min-width:0}.screen iframe{width:100%;height:100%;border:0}.placeholder{text-align:center;color:#888}.placeholder strong{display:block;font-size:60px;color:#555}.queue{background:#15161c;border-left:1px solid var(--line);overflow:auto}.qhead{padding:16px;font-weight:bold;border-bottom:1px solid var(--line)}.song{padding:12px;border-bottom:1px solid #ffffff15;display:flex;gap:9px;align-items:center;cursor:pointer}.song img{width:78px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}.song span{font-size:13px}.note{color:var(--muted);font-size:12px;padding:12px}@media(max-width:650px){.top{grid-template-columns:1fr 125px;padding:12px;gap:8px}.qr img{width:82px;height:82px}.qr{padding:8px}.results{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:1fr 135px}.song{padding:7px;gap:5px}.song img{width:48px}.song span{font-size:10px}}
+:root{color-scheme:dark;--bg:#090a0f;--panel:#171923;--line:#353744;--muted:#a9abb7;--accent:#ff9b18;--blue:#3b82c4}
+*{box-sizing:border-box}body{margin:0;background:#090a0f;color:#f5f6fa;font:14px Arial,sans-serif;overflow:hidden}
+.app{height:100vh;display:grid;grid-template-rows:52vh 48vh;background:#08090e}
+.top{position:relative;padding:9px 1.5vw 8px;background:linear-gradient(180deg,#090a10f5,#141520ed);border-bottom:2px solid #bd7622;z-index:2;display:grid;grid-template-rows:48px 1fr;gap:5px}
+.toolbar{display:flex;align-items:center;gap:clamp(7px,1.1vw,18px);min-width:0}
+.searchbox{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;max-width:540px;background:#f1f2f5;border-radius:28px;padding:4px 12px;color:#171923;height:42px}
+.searchbox label{font-size:11px;color:#666;white-space:nowrap}.toggle{width:18px;height:18px;accent-color:var(--accent)}.searchbox input{border:0;outline:0;background:transparent;color:#171923;min-width:0;flex:1;font-size:14px}.searchbox button{background:transparent;color:#315d91;font-size:22px;padding:0 4px}
+.tool{position:relative;background:transparent;color:#f4f5fa;font-size:clamp(19px,2.4vw,31px);padding:3px 5px;min-width:32px;height:40px;border-radius:8px}.tool:focus,.tool:hover,.tool.active{background:#ffffff22;color:#ffb33e}.queueTool{font-size:23px}.bubble{position:absolute;top:-3px;right:-5px;background:#e43b48;color:white;border-radius:50%;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center}
+.mainrow{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,25%);gap:10px}
+.keyarea{min-width:0;display:grid;grid-template-rows:1fr;gap:5px}
+.keysgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,29%);gap:8px;min-height:0}
+.letters{display:grid;grid-template-columns:repeat(13,minmax(20px,1fr));grid-auto-rows:minmax(22px,1fr);gap:3px;align-content:stretch}
+.key{border:1px solid #343746;background:#171a26;color:#e5e7ef;border-radius:5px;padding:2px 1px;font-weight:bold;font-size:clamp(10px,1.2vw,15px);min-width:0;min-height:0}
+.key:focus,.key:hover,.key.selected{background:#a72ab4;border-color:#e58bea;color:white;outline:1px solid #f5a6ff}
+.key.wide{grid-column:span 2;background:#282a34}.numpad{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:4px}
+.number{background:#171a26;border:1px solid #343746;border-radius:6px;color:#f4f5fa;font-weight:bold;font-size:clamp(12px,1.4vw,17px)}
+.number:hover,.number:focus{background:#a72ab4}
+.qrbox{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0}
+.qrbox img{width:min(9vh,88px);height:min(9vh,88px);background:#fff;padding:3px;border-radius:5px}
+.qrbox strong{font-size:clamp(10px,1.15vw,13px);text-align:center}.qrbox small{font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+.bottom{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 250px;min-height:0;background:#08090e}
+.wallpaper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#35313e 0,#181721 36%,#090a0f 75%);opacity:.95}
+.player{position:relative;min-width:0;min-height:0;display:grid;place-items:center;z-index:1}
+#player{width:100%;height:100%}.placeholder{color:#888;text-align:center;font-size:17px}.placeholder b{display:block;font-size:60px;color:#444}
+.queue{position:relative;z-index:2;background:#11121bdc;border-left:1px solid #393a45;overflow:auto}
+.qhead{display:flex;justify-content:space-between;align-items:center;padding:12px;font-weight:bold;border-bottom:1px solid #ffffff20}.qhead span{color:#ffae36}
+.song{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #ffffff14;cursor:pointer}.song:hover{background:#ffffff13}.song img{width:75px;aspect-ratio:16/9;object-fit:cover;border-radius:4px}.song span{font-size:12px;line-height:1.25}
+.notice{padding:9px;color:#b7b8c1;font-size:11px;line-height:1.35}
+.results{position:absolute;top:55px;left:1.5vw;width:min(700px,70vw);max-height:calc(52vh - 64px);overflow:auto;z-index:10;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;pointer-events:none}
+.result{pointer-events:auto;display:flex;gap:7px;align-items:center;background:#171923f5;border:1px solid #414350;border-radius:7px;padding:5px;cursor:pointer;min-width:0}
+.result img{width:40%;aspect-ratio:16/9;object-fit:cover;border-radius:4px}.result span{font-size:clamp(10px,1vw,13px);font-weight:bold;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.modal{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:20;padding:18px}.modal.open{display:grid}.dialog{width:min(480px,95vw);background:#1a1b24;border:1px solid #555;border-radius:14px;padding:20px}.dialog h2{margin:0 0 10px}.dialog p{color:#b5b6c0;line-height:1.5}.dialog input{width:100%;padding:12px;border-radius:7px;border:1px solid #555;background:#0d0e14;color:white;margin:8px 0}.dialog button{padding:10px 15px;border:0;border-radius:7px;background:var(--accent);font-weight:bold}
+.toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#292b35;padding:10px 16px;border:1px solid #555;border-radius:8px;z-index:30;display:none}.toast.show{display:block}
+@media(max-width:700px){.app{grid-template-rows:57vh 43vh}.top{padding:6px;grid-template-rows:42px 1fr}.toolbar{gap:3px}.tool{font-size:19px;min-width:25px;padding:2px}.searchbox{min-width:120px;padding:4px 7px;gap:3px}.searchbox label{font-size:9px}.mainrow{grid-template-columns:1fr 95px}.keysgrid{grid-template-columns:1fr 125px}.letters{grid-template-columns:repeat(9,minmax(15px,1fr));grid-auto-rows:minmax(18px,1fr)}.bottom{grid-template-columns:1fr 130px}.song img{width:45px}.song span{font-size:10px}.results{width:90vw;grid-template-columns:repeat(2,minmax(0,1fr));top:48px}}
 </style></head><body>
-<section class="top"><div><div class="brand">♫ <b>VIETXIAOMI</b> KARAOKE TV</div><form id="search"><input id="query" placeholder="Tìm tên bài hát hoặc ca sĩ..." required><button>TÌM</button></form><div id="results" class="results"><div style="color:#aaa">Nhập API key trong cài đặt để tìm video YouTube.</div></div></div>
-<aside class="qr"><strong>KẾT NỐI ĐIỆN THOẠI</strong><div id="qr"><img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fnhanphuchoa-ops.github.io%2FOnlineKaraokeRemote%2F"></div><small>Quét để mở ứng dụng remote hiện tại. QR chưa ghép nối điều khiển TV.</small><p><button id="settings">⚙ CÀI ĐẶT API</button></p></aside></section>
-<section class="bottom"><div class="screen" id="screen"><div class="placeholder" id="placeholder"><strong>▶</strong>Chọn bài hát để phát</div></div><aside class="queue"><div class="qhead">DANH SÁCH CHỜ · <span id="count">0</span></div><div id="list"><div class="note">Chưa có bài hát.</div></div><div class="note">Chọn bài trong danh sách để phát. Video phát trong khung YouTube.</div></aside></section>
+<div class="app">
+<section class="top">
+ <div class="toolbar">
+  <form class="searchbox" id="searchForm"><label>Karaoke</label><input class="toggle" id="karaokeMode" type="checkbox" checked title="Tìm karaoke"><input id="query" placeholder="Tìm kiếm..." autocomplete="off"><button type="submit" title="Tìm kiếm">⌕</button></form>
+  <button class="tool" id="clearSearch" title="Xóa tìm kiếm">↶</button>
+  <button class="tool" id="next" title="Bài tiếp theo">⏭</button>
+  <button class="tool" id="back10" title="Lùi 10 giây">◀◀</button>
+  <button class="tool" id="forward10" title="Tiến 10 giây">▶▶</button>
+  <button class="tool" id="pause" title="Tạm dừng / Phát">Ⅱ</button>
+  <button class="tool queueTool" id="showQueue" title="Danh sách chờ">☷<i class="bubble" id="badge">0</i></button>
+  <button class="tool" id="settings" title="Cài đặt">⚙</button>
+ </div>
+ <div class="mainrow">
+  <div class="keyarea">
+   <div class="keysgrid">
+    <div class="letters" id="letters"></div>
+    <div class="numpad" id="numbers"></div>
+   </div>
+  </div>
+  <aside class="qrbox"><strong>QUÉT MÃ ĐIỀU KHIỂN</strong><img id="qr" alt="QR kết nối" src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https%3A%2F%2Fnhanphuchoa-ops.github.io%2FOnlineKaraokeRemote%2F"><small>Điện thoại mở remote<br>cùng mạng Wi-Fi</small></aside>
+ </div>
+ <div id="results" class="results"></div>
+</section>
+<section class="bottom"><div class="wallpaper"></div><div class="player" id="playerArea"><div class="placeholder" id="placeholder"><b>♫</b>Chọn bài hát để phát karaoke</div></div><aside class="queue" id="queuePanel"><div class="qhead">DANH SÁCH CHỜ <span id="count">0 bài</span></div><div id="list"><div class="notice">Chưa có bài hát.</div></div><div class="notice">Chọn bài trong danh sách để phát. Nút ◀◀ / ▶▶ tua video 10 giây.</div></aside></section>
+</div>
+<div class="modal" id="settingsModal"><div class="dialog"><h2>Cài đặt YouTube</h2><p>Nhập YouTube Data API v3 key để tìm kiếm video. API key được lưu trên trình duyệt TV này.</p><input id="apiKey" type="password" placeholder="YouTube Data API v3 key"><p>QR hiện mở ứng dụng remote hiện tại. Ghép nối hai chiều và đồng bộ hàng chờ cần bổ sung máy chủ riêng.</p><button id="saveSettings">LƯU</button> <button id="closeSettings" style="background:#41434e;color:white">ĐÓNG</button></div></div>
+<div class="toast" id="toast"></div>
 <script>
-const $=id=>document.getElementById(id),KEY='vxm_api_key',Q='vxm_queue';let queue=[];try{queue=JSON.parse(localStorage.getItem(Q)||'[]')}catch(e){}
-function save(){localStorage.setItem(Q,JSON.stringify(queue));render()}function render(){$('count').textContent=queue.length;$('list').innerHTML=queue.length?queue.map((v,i)=>'<div class="song" data-i="'+i+'"><img src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg"><span>'+(i+1)+'. '+v.title.replace(/[&<>]/g,'')+'</span></div>').join(''):'<div class="note">Chưa có bài hát.</div>'}
-function play(v){$('placeholder')?.remove();$('screen').innerHTML='<iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen src="https://www.youtube.com/embed/'+encodeURIComponent(v.id)+'?autoplay=1&rel=0"></iframe>'}
-$('list').onclick=e=>{let x=e.target.closest('[data-i]');if(x)play(queue[+x.dataset.i])};
-$('search').onsubmit=async e=>{e.preventDefault();let key=localStorage.getItem(KEY);if(!key){alert('Hãy nhập YouTube API key trong CÀI ĐẶT API');return}let q=$('query').value.trim();$('results').textContent='Đang tìm...';try{let r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=9&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key)),d=await r.json();if(!r.ok)throw Error(d.error?.message||'Lỗi API');let a=(d.items||[]).map(x=>({id:x.id.videoId,title:x.snippet.title}));$('results').innerHTML=a.map((v,i)=>'<div class="result" data-r="'+i+'"><img src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg"><span>'+v.title.replace(/[&<>]/g,'')+'</span></div>').join('')||'Không tìm thấy kết quả';$('results').querySelectorAll('[data-r]').forEach((el,i)=>el.onclick=()=>{queue.push(a[i]);save()})}catch(err){$('results').textContent='Lỗi: '+err.message}};
-$('settings').onclick=()=>{let k=prompt('Nhập YouTube Data API v3 key:',localStorage.getItem(KEY)||'');if(k!==null){localStorage.setItem(KEY,k.trim());alert('Đã lưu API key trên trình duyệt này')}};render();
+const $=id=>document.getElementById(id),KEY='vxm_api_key',Q='vxm_queue';let queue=[],current=-1,yt=null,ytReady=false;
+try{let x=JSON.parse(localStorage.getItem(Q)||'[]');queue=Array.isArray(x)?x.filter(v=>v&&v.id&&v.title):[]}catch(e){}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){localStorage.setItem(Q,JSON.stringify(queue));render()}
+function render(){ $('count').textContent=queue.length+' bài';$('badge').textContent=queue.length;$('list').innerHTML=queue.length?queue.map((v,i)=>'<div class="song" data-play="'+i+'"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/mqdefault.jpg"><span>'+(i+1)+'. '+safe(v.title)+'</span></div>').join(''):'<div class="notice">Chưa có bài hát.</div>'}
+function play(i){if(i<0||i>=queue.length)return;current=i;if(ytReady&&yt){yt.loadVideoById(queue[i].id);return}$('placeholder').innerHTML='<b>▶</b>Đang tải video...';if(window.YT&&YT.Player){createPlayer()}else{let old=document.getElementById('ytplayer');if(old)old.remove();let f=document.createElement('iframe');f.id='ytplayer';f.src='https://www.youtube.com/embed/'+encodeURIComponent(queue[i].id)+'?autoplay=1&enablejsapi=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;$('playerArea').innerHTML='';$('playerArea').appendChild(f)}render()}
+function createPlayer(){if(yt){yt.loadVideoById(queue[current].id);return}$('playerArea').innerHTML='<div id="ytplayer"></div>';yt=new YT.Player('ytplayer',{width:'100%',height:'100%',videoId:queue[current].id,playerVars:{autoplay:1,rel:0,controls:1},events:{onReady:()=>{ytReady=true},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&queue.length)play((current+1)%queue.length)}}})}
+window.onYouTubeIframeAPIReady=function(){ytReady=true;if(current>=0)createPlayer()};
+(function loadYT(){let s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)})();
+function keyPress(ch){let q=$('query');if(ch==='XÓA'){q.value=q.value.slice(0,-1)}else if(ch==='KHOẢNG'){q.value+=' '}else q.value+=ch;q.focus()}
+const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');letters.forEach(ch=>{let b=document.createElement('button');b.className='key';b.textContent=ch;b.onclick=()=>keyPress(ch);$('letters').appendChild(b)});
+let del=document.createElement('button');del.className='key wide';del.textContent='XÓA';del.onclick=()=>keyPress('XÓA');$('letters').appendChild(del);
+let space=document.createElement('button');space.className='key wide';space.textContent='␣';space.onclick=()=>keyPress('KHOẢNG');$('letters').appendChild(space);
+'0123456789'.split('').forEach(n=>{let b=document.createElement('button');b.className='number';b.textContent=n;b.onclick=()=>keyPress(n);$('numbers').appendChild(b)});
+$('searchForm').onsubmit=async e=>{e.preventDefault();let key=localStorage.getItem(KEY),q=$('query').value.trim();if(!q)return;if(!key){$('settingsModal').classList.add('open');toast('Cần nhập YouTube API key');return}let term=$('karaokeMode').checked?q+' karaoke':q;$('results').innerHTML='<div class="result"><span>Đang tìm kiếm...</span></div>';try{let u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=9&q='+encodeURIComponent(term)+'&key='+encodeURIComponent(key),r=await fetch(u),d=await r.json();if(!r.ok)throw Error(d.error?.message||'Lỗi API');let a=(d.items||[]).map(x=>({id:x.id.videoId,title:x.snippet.title,channel:x.snippet.channelTitle}));$('results').innerHTML=a.length?a.map((v,i)=>'<div class="result" data-add="'+i+'"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/mqdefault.jpg"><span>'+safe(v.title)+'</span></div>').join(''):'<div class="result"><span>Không tìm thấy kết quả.</span></div>';$('results').querySelectorAll('[data-add]').forEach((el,i)=>el.onclick=()=>{if(!queue.some(x=>x.id===a[i].id)){queue.push(a[i]);save();toast('Đã thêm vào danh sách chờ')}else toast('Bài hát đã có trong danh sách')})}catch(err){$('results').innerHTML='<div class="result"><span>'+safe(err.message)+'</span></div>'}};
+$('list').onclick=e=>{let x=e.target.closest('[data-play]');if(x)play(+x.dataset.play)};
+$('clearSearch').onclick=()=>{$('query').value='';$('results').innerHTML='';$('query').focus()};
+$('next').onclick=()=>{if(queue.length)play((current+1+queue.length)%queue.length);else toast('Danh sách chờ đang trống')};
+$('back10').onclick=()=>{if(yt&&yt.getCurrentTime)yt.seekTo(Math.max(0,yt.getCurrentTime()-10),true);else toast('Hãy phát video trước')};
+$('forward10').onclick=()=>{if(yt&&yt.getCurrentTime)yt.seekTo(yt.getCurrentTime()+10,true);else toast('Hãy phát video trước')};
+$('pause').onclick=()=>{if(yt&&yt.getPlayerState){if(yt.getPlayerState()===1)yt.pauseVideo();else yt.playVideo()}else toast('Hãy chọn bài hát để phát')};
+$('showQueue').onclick=()=>{$('queuePanel').scrollIntoView({behavior:'smooth'});$('queuePanel').style.outline='2px solid #ff9b18';setTimeout(()=>$('queuePanel').style.outline='',1200)};
+$('settings').onclick=()=>{$('apiKey').value=localStorage.getItem(KEY)||'';$('settingsModal').classList.add('open')};
+$('saveSettings').onclick=()=>{localStorage.setItem(KEY,$('apiKey').value.trim());$('settingsModal').classList.remove('open');toast('Đã lưu API key trên TV')};
+$('closeSettings').onclick=()=> $('settingsModal').classList.remove('open');
+render();
 </script></body></html>
