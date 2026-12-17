@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
     private static final int ACCENT = Color.rgb(255,122,69);
     private static final String IP_PREFIX = "192.168.1.";
     private static final int TV_PORT = 8686;
-    private static final String TV_TOKEN = "31083ade-b963-4167-87f5-676455c6a4fe";
+    private static final String TV_TOKEN = "b6c12e64-5d07-4e93-a161-2a297b8137f9";
     private WebView webView;
     private EditText lastOctetInput;
     private TextView status;
@@ -83,7 +83,8 @@ public class MainActivity extends Activity {
 
         lastOctetInput = new EditText(this);
         lastOctetInput.setSingleLine(true);
-        lastOctetInput.setText("37");
+        lastOctetInput.setText("");
+        lastOctetInput.setHint("...");
         lastOctetInput.setSelectAllOnFocus(true);
         lastOctetInput.setTextColor(Color.WHITE);
         lastOctetInput.setHintTextColor(Color.GRAY);
@@ -99,7 +100,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(14); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingLastOctet());
 
-        status = text("Ví dụ: nhập 55 để kết nối 192.168.1.55\nCổng 8686 và token QR được giữ nguyên.", 13, Color.LTGRAY, false);
+        status = text("Ví dụ: nhập 61 để kết nối 192.168.1.61\nCổng 8686 và mã xác thực TV hiện tại đã được lưu.", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
@@ -115,7 +116,7 @@ public class MainActivity extends Activity {
             String address = "http://" + IP_PREFIX + last + ":" + TV_PORT + "/?token=" + TV_TOKEN;
             connect(address);
         } catch (Exception e) {
-            status.setText("Vui lòng nhập số cuối IP từ 1 đến 254, ví dụ 37, 55 hoặc 66.");
+            status.setText("Vui lòng nhập số cuối IP từ 1 đến 254, ví dụ 61, 55 hoặc 66.");
         }
     }
 
