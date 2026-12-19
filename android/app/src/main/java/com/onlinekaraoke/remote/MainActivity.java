@@ -2,6 +2,7 @@ package com.onlinekaraoke.remote;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.Gravity;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -28,8 +29,10 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(Color.BLACK);
+        if (Build.VERSION.SDK_INT >= 21) {
+            getWindow().setStatusBarColor(BG);
+            getWindow().setNavigationBarColor(Color.BLACK);
+        }
         showHome();
     }
 
@@ -121,6 +124,7 @@ public class MainActivity extends Activity {
             return;
         }
         String address = "http://" + IP_PREFIX + n + ":" + TV_PORT + "/?token=" + TV_TOKEN;
+        status.setText("Đang kết nối đến " + IP_PREFIX + n + "...");
         connect(address);
     }
 
@@ -129,7 +133,9 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        if (Build.VERSION.SDK_INT >= 21) {
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        }
         webView.setWebViewClient(new WebViewClient());
         webView.loadUrl(url);
         setContentView(webView);
