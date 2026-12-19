@@ -2,93 +2,147 @@ package com.onlinekaraoke.remote;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.view.View;
-import android.webkit.WebChromeClient;
+import android.view.Gravity;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.graphics.Color;
+import android.text.InputFilter;
+import android.text.InputType;
 
 public class MainActivity extends Activity {
-    private static final String APP_URL = "https://nhanphuchoa-ops.github.io/OnlineKaraokeRemote/tablet/index.html";
+    private static final int BG = Color.rgb(14,14,17);
+    private static final int ACCENT = Color.rgb(255,122,69);
+    private static final String IP_PREFIX = "192.168.1.";
+    private static final int TV_PORT = 8686;
+    private static final String TV_TOKEN = "00287481-86bd-42e3-a81b-943363a54f7a";
     private WebView webView;
-    private TextView message;
+    private EditText ipInput;
+    private TextView status;
 
-    @Override
-    public void onCreate(Bundle state) {
+    @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setFlags(1024, 1024);
-        openApp();
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        showHome();
     }
 
-    private void openApp() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(14, 14, 17));
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
-        message = new TextView(this);
-        message.setText("VXM KARAOKE\nĐang kết nối Internet...");
-        message.setTextColor(Color.WHITE);
-        message.setTextSize(20);
-        message.setGravity(17);
-        message.setBackgroundColor(Color.rgb(14, 14, 17));
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
 
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private Button button(String label) {
+        Button b = new Button(this);
+        b.setText(label); b.setTextColor(Color.WHITE); b.setTextSize(15);
+        b.setAllCaps(false); b.setBackground(rounded(ACCENT, 12));
+        return b;
+    }
+
+    private void showHome() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(dp(26), dp(24), dp(26), dp(24));
+        panel.setBackgroundColor(BG);
+
+        TextView title = text("ONLINE KARAOKE", 26, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView info = text("Nhập 3 số cuối địa chỉ IP của TV.", 16, Color.LTGRAY, false);
+        info.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
+        infoParams.topMargin = dp(22); panel.addView(info, infoParams);
+
+        LinearLayout addressRow = new LinearLayout(this);
+        addressRow.setOrientation(LinearLayout.HORIZONTAL);
+        addressRow.setGravity(Gravity.CENTER);
+        addressRow.setBackground(rounded(Color.rgb(38,40,47), 12));
+        addressRow.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        TextView prefix = text(IP_PREFIX, 20, Color.WHITE, true);
+        addressRow.addView(prefix, new LinearLayout.LayoutParams(-2, dp(52)));
+
+        ipInput = new EditText(this);
+        ipInput.setSingleLine(true);
+        ipInput.setText("132");
+        ipInput.setSelectAllOnFocus(true);
+        ipInput.setTextColor(Color.WHITE);
+        ipInput.setHintTextColor(Color.GRAY);
+        ipInput.setTextSize(20);
+        ipInput.setGravity(Gravity.CENTER);
+        ipInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        ipInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
+        ipInput.setBackgroundColor(Color.TRANSPARENT);
+        addressRow.addView(ipInput, new LinearLayout.LayoutParams(dp(64), dp(52)));
+
+        LinearLayout.LayoutParams ipParams = new LinearLayout.LayoutParams(-1, dp(68));
+        ipParams.topMargin = dp(28); panel.addView(addressRow, ipParams);
+
+        Button manual = button("KẾT NỐI");
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(54));
+        mp.topMargin = dp(16); panel.addView(manual, mp);
+        manual.setOnClickListener(v -> connectUsingIp());
+
+        status = text("TV: 192.168.1.132\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
+        st.topMargin = dp(18); panel.addView(status, st);
+
+        setContentView(panel);
+    }
+
+    private void connectUsingIp() {
+        String last = ipInput.getText().toString().trim();
+        if (last.isEmpty()) {
+            status.setText("Vui lòng nhập 3 số cuối của IP TV.");
+            return;
+        }
+        int n;
+        try { n = Integer.parseInt(last); } catch (Exception e) { n = -1; }
+        if (n < 1 || n > 254) {
+            status.setText("Số IP phải nằm trong khoảng 1 đến 254.");
+            return;
+        }
+        String address = "http://" + IP_PREFIX + n + ":" + TV_PORT + "/?token=" + TV_TOKEN;
+        connect(address);
+    }
+
+    private void connect(String url) {
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(14, 14, 17));
-        // Software rendering is more reliable on some older Android 4.4 devices.
-        webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                message.setVisibility(View.GONE);
-            }
-
-            @Override
-            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                message.setText("KHÔNG TẢI ĐƯỢC VXM KARAOKE\n\n" +
-                    description + "\n\nKiểm tra Wi-Fi/Internet rồi thoát và mở lại ứng dụng.");
-                message.setVisibility(View.VISIBLE);
-            }
-        });
-
-        root.addView(webView, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(message, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(root);
-        webView.loadUrl(APP_URL);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        webView.setWebViewClient(new WebViewClient());
+        webView.loadUrl(url);
+        setContentView(webView);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+    @Override public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else if (webView != null) { webView.destroy(); webView = null; showHome(); }
+        else super.onBackPressed();
     }
 
-    @Override
-    protected void onDestroy() {
-        if (webView != null) {
-            webView.stopLoading();
-            webView.destroy();
-            webView = null;
-        }
+    @Override protected void onDestroy() {
+        if (webView != null) webView.destroy();
         super.onDestroy();
     }
 }
