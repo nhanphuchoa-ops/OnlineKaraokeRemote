@@ -6,13 +6,12 @@
         android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
-        android:label="VXM Karaoke Tablet"
+        android:label="Online Karaoke Remote"
         android:theme="@android:style/Theme.Holo.NoActionBar"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:screenOrientation="landscape"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
