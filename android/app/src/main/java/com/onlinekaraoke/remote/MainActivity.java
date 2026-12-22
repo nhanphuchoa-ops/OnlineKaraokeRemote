@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         panel.setBackgroundColor(BG);
         TextView title = text("ONLINE KARAOKE", 26, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        TextView info = text("Giữ nguyên mã xác thực TV.\nBạn chỉ cần nhập 3 số cuối của địa chỉ IP.", 16, Color.LTGRAY, false);
+        TextView info = text("Kết nối TV bằng địa chỉ IP.\nNhập 3 số cuối của IP (mặc định 230).", 16, Color.LTGRAY, false);
         info.setGravity(Gravity.CENTER); LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
         infoParams.topMargin = dp(18); panel.addView(info, infoParams);
         LinearLayout addressRow = new LinearLayout(this); addressRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         ipParams.topMargin = dp(28); panel.addView(addressRow, ipParams);
         Button manual = button("KẾT NỐI"); LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(54));
         mp.topMargin = dp(16); panel.addView(manual, mp); manual.setOnClickListener(v -> connectUsingIp());
-        status = text("TV: 192.168.1.230\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
+        status = text("TV mặc định: 192.168.1.230\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER); LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st); setContentView(panel);
     }
