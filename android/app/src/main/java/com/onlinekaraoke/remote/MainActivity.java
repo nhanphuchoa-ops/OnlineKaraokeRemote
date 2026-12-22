@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     private static final int ACCENT = Color.rgb(255,122,69);
     private static final String IP_PREFIX = "192.168.1.";
     private static final int TV_PORT = 8686;
-    private static final String TV_TOKEN = "00287481-86bd-42e3-a81b-943363a54f7a";
+    private static final String TV_TOKEN = "08d2209b-386a-4c9c-8ca9-98f3685e0bd1";
     private WebView webView;
     private EditText ipInput;
     private TextView status;
@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
 
         ipInput = new EditText(this);
         ipInput.setSingleLine(true);
-        ipInput.setText("132");
+        ipInput.setText("230");
         ipInput.setSelectAllOnFocus(true);
         ipInput.setTextColor(Color.WHITE);
         ipInput.setHintTextColor(Color.GRAY);
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(16); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingIp());
 
-        status = text("TV: 192.168.1.132\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
+        status = text("TV: 192.168.1.230\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
