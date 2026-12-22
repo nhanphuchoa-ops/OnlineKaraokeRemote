@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
 
         ipInput = new EditText(this);
         ipInput.setSingleLine(true);
-        ipInput.setText("230");
+        ipInput.setText("132");
         ipInput.setSelectAllOnFocus(true);
         ipInput.setTextColor(Color.WHITE);
         ipInput.setHintTextColor(Color.GRAY);
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(16); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingIp());
 
-        status = text("TV: 192.168.1.230\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
+        status = text("TV: 192.168.1.132\nCổng kết nối: 8686", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
