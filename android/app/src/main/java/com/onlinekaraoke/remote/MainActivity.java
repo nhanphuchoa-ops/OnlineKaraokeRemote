@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(14); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingLastOctet());
 
-        status = text("Ví dụ: nhập 230 để kết nối 192.168.1.230\nCổng 8686 và token QR mới được giữ nguyên.", 13, Color.LTGRAY, false);
+        status = text("Ví dụ: nhập 230 để kết nối 192.168.1.230\nCổng 8686 và mã xác thực TV được giữ nguyên.", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
