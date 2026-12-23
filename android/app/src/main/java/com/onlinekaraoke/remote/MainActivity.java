@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView info = text("Giữ nguyên mã xác thực TV.\nBạn chỉ cần nhập 3 số cuối của địa chỉ IP.", 16, Color.LTGRAY, false);
+        TextView info = text("Nhập 3 số cuối IP của TV để kết nối.", 16, Color.LTGRAY, false);
         info.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
         infoParams.topMargin = dp(18); panel.addView(info, infoParams);
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(14); panel.addView(manual, mp);
         manual.setOnClickListener(v -> connectUsingLastOctet());
 
-        status = text("Ví dụ: nhập 55 để kết nối 192.168.1.55\nCổng 8686 và token QR được giữ nguyên.", 13, Color.LTGRAY, false);
+        status = text("Ví dụ: nhập 230 để kết nối 192.168.1.230\nCổng 8686 và token QR mới được giữ nguyên.", 13, Color.LTGRAY, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams st = new LinearLayout.LayoutParams(-1, -2);
         st.topMargin = dp(18); panel.addView(status, st);
